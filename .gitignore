@@ -1,0 +1,22 @@
+HANDOFF.md
+
+# 환경 변수 (비밀번호 등). 예시는 .env.example에 둔다
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# 기타
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

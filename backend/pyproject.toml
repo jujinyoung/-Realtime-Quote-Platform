@@ -1,0 +1,26 @@
+[project]
+name = "rqp-backend"
+version = "0.1.0"
+description = "실시간 시세 수집·가공·배포 백엔드 (collector / processor / api)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "redis>=5.2",
+    "aiomysql>=0.2",
+    # MySQL 8 기본 인증(caching_sha2_password)이 비TLS 연결에서 RSA 암호화에 쓴다
+    "cryptography>=43",
+    "websockets>=13",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
