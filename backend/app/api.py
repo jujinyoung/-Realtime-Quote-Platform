@@ -88,7 +88,9 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o for o in os.getenv("WEB_ORIGINS", "http://localhost:3000").split(",") if o],
+    allow_origins=[
+        o for o in os.getenv("WEB_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o
+    ],
     allow_methods=["GET"],
     allow_headers=["X-API-Key"],
     expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
