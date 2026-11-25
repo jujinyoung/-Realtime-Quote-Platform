@@ -33,9 +33,23 @@ services:
       retries: 30
       start_period: 20s
 
+  collector:
+    build: ./backend
+    command: ["python", "-m", "app.collector"]
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      MARKET_CODES: KRW-BTC,KRW-ETH,KRW-XRP,KRW-SOL,KRW-DOGE
+    # 종료 신호(SIGTERM)를 받으면 남은 버퍼를 내보낸다(최대 5초)
+    stop_grace_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+
   api:
     build: ./backend
     command: ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
     env_file: .env
     environment:
       REDIS_URL: redis://redis:6379/0
