@@ -1,0 +1,45 @@
+[22:13:13] === A. 수집기 네트워크 단절 90초 ===
+[22:13:13] health: OK 
+[22:13:13] 네트워크 끊음 (collector는 업비트·Redis 모두에 닿지 못한다)
+[22:13:14] health: OK 
+[22:13:25] health: DEGRADED no_ticks_for_12s,collector_missing
+           … (20줄 생략: 같은 상태 지속)
+[22:14:13] health: DEGRADED no_ticks_for_59s,collector_missing
+[22:14:15] health: DOWN no_ticks_for_62s,collector_missing
+           … (11줄 생략: 같은 상태 지속)
+[22:14:42] health: DOWN no_ticks_for_89s,collector_missing
+[22:14:45] 네트워크 다시 연결
+[22:14:45] health: DOWN no_ticks_for_91s,collector_missing
+[22:14:47] health: DOWN no_ticks_for_94s,collector_reconnecting
+[22:14:49] health: OK 
+[22:15:16] --- collector 로그 (재연결 관련)
+13:13:32.971 reconnect_backoff, "reason": "closed: sent 1011 (internal error) keepalive ping timeout; no close frame received", "attempt": 1, "delay_s": 1.2
+13:13:34.174 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 2, "delay_s": 3.39
+13:13:37.567 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 3, "delay_s": 6.94
+13:13:44.507 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 4, "delay_s": 6.25
+13:13:50.758 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 5, "delay_s": 5.42
+13:13:56.175 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 6, "delay_s": 9.35
+13:14:05.527 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 7, "delay_s": 5.71
+13:14:11.242 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 8, "delay_s": 8.88
+13:14:20.124 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 9, "delay_s": 5.34
+13:14:25.469 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 10, "delay_s": 9.05
+13:14:34.515 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 11, "delay_s": 7.13
+13:14:41.647 reconnect_backoff, "reason": "gaierror: [Errno -3] Temporary failure in name resolution", "attempt": 12, "delay_s": 6.59
+13:14:48.290 connected, "codes": ["KRW-BTC", "KRW-ETH", "KRW-XRP", "KRW-SOL", "KRW-DOGE"], "after_attempts": 13, "gap": {"from_ms": 1795612393276, "to_ms": 1795612488289, "duration_s": 95.0}
+[22:15:17] --- 기록된 끊긴 구간 (feed:gaps 최신)
+{"from_ms": 1795612393276, "to_ms": 1795612488289, "duration_s": 95.0}
+
+[22:15:18] === B. 가공 워커 강제 종료(SIGKILL) → 180초 뒤 재시작 ===
+[22:15:19] pending(종료 직전): 1
+[22:15:20] processor SIGKILL
+[22:15:20] health: OK 
+[22:15:32] health: DEGRADED processor_missing
+[22:18:22] 미배달(lag): 830건
+[22:18:23] processor 재시작
+processor_start, "last_id": "1795612518780-0", "candles_loaded": 19, "sids_restored": 4166
+pending_replayed, "count": 0
+[22:18:39] health: OK 
+[22:18:39] --- 스트림 원본 재집계와 DB 분봉 대조
+스트림 9614건(last_id 1795612719381-0까지) 재집계 → 비교한 분봉 189개
+일치 189 / 불일치 0 / DB 누락 0
+재집계 중 중복 0건, 늦은 체결 0건
