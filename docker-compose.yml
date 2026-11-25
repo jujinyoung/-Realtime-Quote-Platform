@@ -3,8 +3,13 @@ name: rqp
 services:
   redis:
     image: redis:7.4-alpine
+    # AOF 영속화: Redis가 재시작돼도 아직 가공되지 않은 체결과 consumer group 상태가 남는다.
+    # everysec이라 최악의 경우 마지막 1초 분량은 잃을 수 있다(README 한계에 기록).
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
     ports:
       - "127.0.0.1:16379:6379"
+    volumes:
+      - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -46,6 +51,22 @@ services:
       redis:
         condition: service_healthy
 
+  processor:
+    build: ./backend
+    command: ["python", "-m", "app.processor"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+    stop_grace_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+
   api:
     build: ./backend
     command: ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -65,3 +86,4 @@ services:
 
 volumes:
   mysql-data:
+  redis-data:

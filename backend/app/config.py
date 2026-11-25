@@ -41,8 +41,10 @@ def load_settings() -> Settings:
     return Settings(
         codes=tuple(c.strip() for c in codes.split(",") if c.strip()) if codes else Settings.codes,
         log_level=os.getenv("LOG_LEVEL", "INFO"),
-        redis_url=os.getenv("REDIS_URL", "redis://localhost:16379/0"),
-        mysql_host=os.getenv("MYSQL_HOST", "localhost"),
+        # 호스트에서 실행할 때의 기본값. Windows에서 localhost는 IPv6(::1)로 먼저 풀리는데
+        # 컨테이너 포트는 127.0.0.1에만 열려 있어서 연결이 타임아웃 난다
+        redis_url=os.getenv("REDIS_URL", "redis://127.0.0.1:16379/0"),
+        mysql_host=os.getenv("MYSQL_HOST", "127.0.0.1"),
         mysql_port=int(os.getenv("MYSQL_PORT", "13306")),
         mysql_user=os.getenv("MYSQL_USER", "app"),
         mysql_password=os.getenv("MYSQL_PASSWORD", ""),
