@@ -25,8 +25,16 @@ fi
 log "코드 받기"
 git pull --ff-only
 
-log "빌드 및 실행 (처음에는 몇 분 걸립니다)"
-docker compose up -d --build --remove-orphans
+# collector·processor·api는 같은 Dockerfile이다. 한꺼번에 빌드하면 작은 서버(1GB, 느린 디스크)에서
+# 같은 작업을 세 번 동시에 해서 «exporting to image»에서 한참 멈춘다. api를 먼저 빌드하고
+# 나머지는 캐시를 그대로 쓰게 한다.
+log "백엔드 이미지 빌드 (처음에는 몇 분 걸립니다)"
+docker compose build api
+docker compose build collector
+docker compose build processor
+
+log "실행"
+docker compose up -d --remove-orphans
 docker image prune -f >/dev/null
 
 log "상태 확인"
