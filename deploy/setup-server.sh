@@ -10,7 +10,8 @@ set -euo pipefail
 log() { echo "[setup] $*"; }
 
 # 1) 스왑: 메모리 1GB로는 이미지 빌드 중 메모리가 모자랄 수 있다
-if ! swapon --show | grep -q /swapfile; then
+# swapon은 Debian에서 일반 사용자 PATH(/usr/sbin 제외)에 없어서 /proc/swaps로 확인한다
+if ! grep -q '^/swapfile ' /proc/swaps; then
   log "스왑 2GB 생성"
   sudo fallocate -l 2G /swapfile
   sudo chmod 600 /swapfile
