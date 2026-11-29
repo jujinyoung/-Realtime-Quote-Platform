@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 새 Ubuntu 서버(GCP e2-micro 등) 초기 설정. 한 번만 실행한다.
+# 새 Ubuntu·Debian 서버(GCP e2-micro 등) 초기 설정. 한 번만 실행한다.
 #
 #   bash deploy/setup-server.sh
 #
@@ -27,13 +27,18 @@ fi
 # 2) Docker Engine (공식 apt 저장소)
 if ! command -v docker >/dev/null 2>&1; then
   log "Docker 설치"
+  # Ubuntu와 Debian(GCP 기본 이미지) 모두 지원. 저장소 주소가 배포판별로 다르다
+  . /etc/os-release
+  case "$ID" in
+    ubuntu|debian) DISTRO="$ID" ;;
+    *) echo "지원하지 않는 OS: $ID (Ubuntu 또는 Debian이 필요합니다)" >&2; exit 1 ;;
+  esac
   sudo apt-get update -q
   sudo apt-get install -y -q ca-certificates curl
   sudo install -m 0755 -d /etc/apt/keyrings
-  sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  sudo curl -fsSL "https://download.docker.com/linux/${DISTRO}/gpg" -o /etc/apt/keyrings/docker.asc
   sudo chmod a+r /etc/apt/keyrings/docker.asc
-  . /etc/os-release
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${DISTRO} ${VERSION_CODENAME} stable" \
     | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
   sudo apt-get update -q
   sudo apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
