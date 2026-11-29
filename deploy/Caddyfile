@@ -1,0 +1,29 @@
+# 도메인·계정은 .env에서 들어온다 (DOMAIN, BASIC_AUTH_USER, BASIC_AUTH_HASH).
+# 인증서는 Caddy가 Let's Encrypt로 자동 발급·갱신한다. 도메인이 이 서버 IP를 가리켜야 한다.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API는 자체 API 키로 인증하므로 Basic Auth를 걸지 않는다.
+	# (브라우저마다 WebSocket에 Basic Auth를 실어 보내는 방식이 달라 실시간 스트림이 끊길 수 있다)
+	@api path /v1/* /health /docs /docs/* /openapi.json
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	# 화면은 Basic Auth 뒤에 둔다. 브라우저용 데모 키가 화면 코드에 들어 있으므로,
+	# 계정이 있는 사람만 키를 볼 수 있다. 시세를 불특정 다수에게 재배포하지 않기 위해서이기도 하다.
+	handle {
+		basic_auth {
+			{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+		}
+		root * /srv/web
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

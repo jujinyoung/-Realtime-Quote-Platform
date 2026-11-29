@@ -1,0 +1,98 @@
+# 운영(작은 Linux VM) 배포용 덮어쓰기 설정. GCP 무료 e2-micro(메모리 1GB) 기준으로 메모리를 줄였다.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# 서버(Linux)에서는 .env에 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml을 넣어 두면
+# 그냥 `docker compose ...`만 써도 두 파일을 함께 읽는다. (Windows는 구분자가 ;라서 이 줄이 맞지 않는다)
+#
+# 메모리 실측 (로컬, 시작 직후): mysql 128MiB · api 49 · processor 31 · collector 31 · caddy 12 · redis 4
+#
+# 기본 설정과 달라지는 점
+# - caddy 추가: HTTPS 자동 발급, 화면(정적 파일) 제공, /v1·/health·/docs는 api로 전달
+# - MySQL·Redis 메모리 축소, 스트림 길이 100,000 → 20,000
+# - 모든 서비스 재부팅 후 자동 시작, 로그 파일 크기 제한
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  redis:
+    # noeviction: 메모리가 차면 쓰기를 거절한다. 체결 스트림을 조용히 지우는 것보다 낫다.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 96mb
+      - --maxmemory-policy
+      - noeviction
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+
+  mysql:
+    # 데이터가 5종목 1분봉뿐이라 버퍼가 작아도 충분하다. 설정 파일 대신 실행 옵션으로 준다
+    # (마운트한 설정 파일이 world-writable로 보이면 MySQL이 무시하기 때문).
+    command:
+      - mysqld
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=64M
+      - --innodb-log-buffer-size=8M
+      - --key-buffer-size=8M
+      - --max-connections=30
+      - --table-open-cache=200
+      - --thread-cache-size=4
+      - --tmp-table-size=16M
+      - --max-heap-table-size=16M
+    restart: unless-stopped
+    mem_limit: 400m
+    logging: *logging
+
+  collector:
+    environment:
+      STREAM_MAXLEN: "20000"
+    mem_limit: 128m
+    logging: *logging
+
+  processor:
+    environment:
+      STREAM_MAXLEN: "20000"
+    mem_limit: 160m
+    logging: *logging
+
+  api:
+    environment:
+      WEB_ORIGINS: https://${DOMAIN:?.env에 DOMAIN을 넣어야 합니다}
+    mem_limit: 160m
+    logging: *logging
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?.env에 BASIC_AUTH_USER를 넣어야 합니다}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?.env에 BASIC_AUTH_HASH를 넣어야 합니다}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # deploy/upload-web.sh가 올린 정적 화면
+      - ./web/out:/srv/web:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+    mem_limit: 64m
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:

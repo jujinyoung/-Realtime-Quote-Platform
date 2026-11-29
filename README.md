@@ -91,6 +91,38 @@ npm install && npm run dev                 # http://localhost:3000
 
 > 호스트 포트는 로컬 DB와 충돌하지 않도록 redis `16379`, mysql `13306`, api `8000`이며 모두 `127.0.0.1`에만 열립니다.
 
+### 운영 배포 (Linux VM 한 대)
+
+GCP 무료 e2-micro(메모리 1GB) 기준으로 맞춘 구성입니다. `docker-compose.prod.yml`이 기본 설정 위에 덮어씁니다.
+
+| 기본(로컬) | 운영 |
+|---|---|
+| api `127.0.0.1:8000` 직접 접속 | **Caddy**가 HTTPS(자동 발급)로 받아 `/v1/*`·`/health`·`/docs` → api, 나머지 → 화면 |
+| Next.js 개발 서버 | **정적 파일**(`output: "export"`)을 Caddy가 제공. 화면이 모두 클라이언트 컴포넌트라 Node 서버가 필요 없다 |
+| MySQL·Redis 기본 메모리 | MySQL buffer pool 64MB·`performance_schema` 끔, Redis `maxmemory 96mb`(noeviction), 스트림 길이 20,000 |
+| — | 서비스별 메모리 상한, 로그 파일 크기 제한, 재부팅 후 자동 시작 |
+
+화면은 Basic Auth 뒤에 둡니다. 브라우저용 데모 키가 화면 코드에 들어 있고, 시세를 불특정 다수에게 재배포하지 않기 위해서입니다. API는 자체 API 키로 인증합니다.
+
+```bash
+# 서버 (Ubuntu): 처음 한 번
+bash deploy/setup-server.sh                # 스왑 2GB, Docker, 로그 제한
+cp .env.example .env && nano .env          # 비밀번호 교체, 운영 값(COMPOSE_FILE·DOMAIN·BASIC_AUTH_*) 채우기
+./deploy/deploy.sh                         # git pull → 빌드 → 실행 → /health 확인
+
+# 브라우저용 데모 키 발급 (서버)
+docker compose run --rm --no-deps -e PYTHONPATH=/srv -v ./scripts:/srv/scripts:ro \
+    api python scripts/create_api_key.py --name demo-web --limit 30
+
+# 화면: 내 PC에서 빌드해 올린다 (서버 메모리로는 Next.js 빌드가 버겁다)
+cp deploy/web.env.example deploy/web.env   # 도메인·데모 키·VM 이름 채우기
+./deploy/build-web.sh                      # Docker 안의 Node로 web/out 생성
+./deploy/upload-web.sh                     # gcloud로 VM에 전송
+
+# 백업: 매일 MySQL 덤프, 7일 보관
+crontab -e   # 0 4 * * * cd $HOME/rqp && ./deploy/backup.sh >> $HOME/rqp-backup.log 2>&1
+```
+
 ## 3. API 사용 예
 
 OpenAPI 문서는 http://127.0.0.1:8000/docs 에서 열리고, Authorize 버튼에 키를 넣으면 바로 호출할 수 있습니다.
@@ -309,8 +341,9 @@ OHLC는 정확히 같아야 하고, 거래량은 1e-8 이내 차이를 같다고
 | 4 | 가공 워커를 종목별로 파티셔닝 | 단일 소유자 모델을 유지한 채 수평 확장. consumer group을 이미 쓰고 있다 |
 | 5 | 두 번째 소스(증권사 Open API)와 소스별 정규화 어댑터 | 주식·채권·외환 등 다른 자산군, 소스 간 교차 검증 |
 | 6 | 고객별 사용량 집계와 요금제 단위 한도, 슬라이딩 윈도우 | 대외 API 상품화 |
-| 7 | Linux VM 배포, 배포·백업 셸 스크립트 | 지금은 Docker Compose 로컬 실행만 |
-| 8 | 뉴스 검색(Elasticsearch)과 종목 연결 | 시세와 뉴스를 함께 보는 단말 기능 |
+| 7 | 뉴스 검색(Elasticsearch)과 종목 연결 | 시세와 뉴스를 함께 보는 단말 기능 |
+
+> Linux VM 배포와 배포·백업 셸 스크립트는 완료했습니다 (2장 «운영 배포»).
 
 ## 9. 데이터 이용 고지
 

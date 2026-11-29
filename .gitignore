@@ -2,6 +2,7 @@ HANDOFF.md
 
 # 환경 변수 (비밀번호 등). 예시는 .env.example에 둔다
 .env
+deploy/web.env
 
 # Python
 __pycache__/

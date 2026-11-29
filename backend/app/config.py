@@ -49,6 +49,8 @@ def load_settings() -> Settings:
         mysql_user=os.getenv("MYSQL_USER", "app"),
         mysql_password=os.getenv("MYSQL_PASSWORD", ""),
         mysql_database=os.getenv("MYSQL_DATABASE", "quotes"),
+        # 메모리가 작은 서버(1GB)에서는 스트림 길이를 줄인다. 가공 워커가 이만큼 밀리기 전에는 잘리지 않는다
+        stream_maxlen=int(os.getenv("STREAM_MAXLEN", str(Settings.stream_maxlen))),
     )
 
 
