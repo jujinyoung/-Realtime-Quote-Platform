@@ -18,8 +18,16 @@ test -f web/out/index.html || { echo "web/out이 없습니다. 먼저 ./deploy/b
 archive="$(mktemp -d)/web-out.tgz"
 tar -czf "$archive" -C web out
 
-# Windows에서 gcloud는 gcloud.cmd라 Git Bash에서 경로 변환이 끼지 않게 한다
+# Git Bash에서 경로 변환이 끼지 않게 한다
 export MSYS_NO_PATHCONV=1
+
+# Windows의 Git Bash에서 gcloud(bash 스크립트)는 PATH의 python을 찾는데, 그게 Microsoft Store
+# 바로가기면 «Python was not found»로 멈춘다. gcloud 설치에 들어 있는 Python을 쓰게 한다.
+if [[ -z "${CLOUDSDK_PYTHON:-}" ]] && command -v gcloud >/dev/null 2>&1; then
+  bundled="$(dirname "$(command -v gcloud)")/../platform/bundledpython/python.exe"
+  [[ -f "$bundled" ]] && export CLOUDSDK_PYTHON="$bundled"
+fi
+command -v gcloud >/dev/null 2>&1 || { echo "gcloud를 찾을 수 없습니다. Google Cloud CLI를 설치하고 Git Bash를 새로 여세요." >&2; exit 1; }
 echo "[upload-web] $GCP_VM:$REMOTE_DIR/web/out 으로 전송"
 gcloud compute scp "$archive" "$GCP_VM:/tmp/web-out.tgz" --zone "$GCP_ZONE"
 gcloud compute ssh "$GCP_VM" --zone "$GCP_ZONE" --command \
